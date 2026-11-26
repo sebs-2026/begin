@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>S.A.V's Pen-Drop — Interactive Classroom Physics & Suspense</title>
+    <!-- Load Tailwind CSS for responsive Smart Board, Desktop & Mobile layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Tone.js for procedural tension and foley sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Inter & Caveat for chalkboard writing -->
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .chalk-font {
+            font-family: 'Caveat', cursive;
+        }
+        /* Custom subtle vignette for cinematic video feel */
+        .video-frame {
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), inset 0 0 80px rgba(0, 0, 0, 0.4);
+        }
+        /* Smooth transitions for interactive UI & Smart Board touch targets */
+        .control-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            touch-action: manipulation;
+        }
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        /* Custom scrollbar for modal if needed on small screens */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-5 lg:p-8 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950">
+
+    <!-- Header Section: Branded Title, Smart Board Controls & Tension Meter -->
+    <header class="w-full max-w-5xl flex flex-col md:flex-row items-center justify-between mb-3 sm:mb-4 gap-3">
+        <div class="text-center md:text-left">
+            <div class="flex items-center justify-center md:justify-start gap-2">
+                <span class="inline-block w-3 h-3 rounded-full bg-red-500 animate-pulse"></span>
+                <span class="text-xs font-bold tracking-widest uppercase text-amber-400">Interactive Classroom Edition • Cam 01</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight">
+                S.A.V's Pen-Drop
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+                Tap the canvas or pen to test gravity, inertia & classroom suspense!
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            <!-- Tension Level Indicator -->
+            <div class="flex items-center gap-2.5 bg-slate-800/90 px-3.5 py-2 rounded-full border border-slate-700/70 shadow-inner">
+                <span class="text-xs text-slate-400 uppercase font-semibold">Tension:</span>
+                <div class="w-20 sm:w-28 h-2.5 bg-slate-700 rounded-full overflow-hidden">
+                    <div id="tension-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 transition-all duration-100" style="width: 10%;"></div>
+                </div>
+                <span id="tease-counter" class="text-xs font-mono font-bold text-amber-400 whitespace-nowrap">0 Fake-outs</span>
+            </div>
+
+            <!-- Copy Shareable Link Button -->
+            <button id="copyLinkBtn" class="control-btn flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3.5 py-2 rounded-full shadow-lg shadow-emerald-600/20 text-xs sm:text-sm cursor-pointer" title="Share S.A.V's Pen-Drop with students">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                <span id="copyLinkText">Share Class</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Video Viewport Container (Smart Board & Mobile Touch Friendly) -->
+    <main id="videoContainer" class="relative w-full max-w-5xl aspect-video bg-slate-900 rounded-2xl overflow-hidden border-2 border-slate-700/80 video-frame cursor-pointer">
+        
+        <!-- HTML5 Canvas for High-FPS Character, Physics & Student Learning FX -->
+        <canvas id="sceneCanvas" class="w-full h-full block"></canvas>
+
+        <!-- Cinematic Top-Left Overlay (REC & Timecode) -->
+        <div class="absolute top-3 left-3 sm:left-4 pointer-events-none flex items-center gap-2.5 bg-black/50 backdrop-blur-sm px-3 py-1 rounded-lg border border-white/10">
+            <span id="rec-dot" class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+            <span id="timecode" class="font-mono text-xs sm:text-sm text-white/90 tracking-wider">00:00:00:00</span>
+        </div>
+
+        <!-- Top-Right Smart Board Fullscreen Toggle -->
+        <button id="fullscreenBtn" class="control-btn absolute top-3 right-3 sm:right-4 bg-black/55 hover:bg-black/80 backdrop-blur-sm text-white p-2.5 rounded-xl border border-white/15 cursor-pointer" title="Toggle Smart Board Fullscreen">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+        </button>
+
+        <!-- Dynamic Subtitle / Learning Prompt Overlay -->
+        <div class="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 w-11/12 max-w-2xl pointer-events-none text-center">
+            <div id="subtitle-box" class="inline-block bg-black/80 backdrop-blur-md text-white px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl border border-white/15 shadow-lg transition-all duration-200">
+                <p id="subtitle-text" class="text-xs sm:text-base lg:text-lg font-medium tracking-wide text-amber-100">
+                    *S.A.V raises the pen menacingly...*
+                </p>
+            </div>
+        </div>
+
+        <!-- Paused Overlay -->
+        <div id="paused-overlay" class="hidden absolute inset-0 bg-black/55 backdrop-blur-[2px] flex items-center justify-center pointer-events-none">
+            <div class="bg-slate-900/95 border border-slate-700 px-6 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3">
+                <svg class="w-6 h-6 text-amber-400" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                <span class="font-bold tracking-wider uppercase text-sm sm:text-base text-white">Paused — Gravity Still Suspended!</span>
+            </div>
+        </div>
+
+        <!-- Copy Toast Notification inside Viewport -->
+        <div id="toast-notification" class="hidden absolute top-14 right-4 bg-emerald-600 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-xl border border-emerald-400/40 pointer-events-none z-30">
+            Copied! Ready to share with students.
+        </div>
+    </main>
+
+    <!-- Share with Students Modal (QR Code, Native Share, Copy Link & Downloadable HTML) -->
+    <div id="shareModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl text-slate-200">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                <div>
+                    <h2 class="text-lg font-bold text-white">Share S.A.V's Pen-Drop</h2>
+                    <p class="text-xs text-slate-400">Send to Smart Boards, Google Classroom &amp; student phones</p>
+                </div>
+                <button id="closeShareModalBtn" class="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800 cursor-pointer">✕</button>
+            </div>
+
+            <!-- Shareable Link Row -->
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Class Link:</label>
+            <div class="flex items-center gap-2 mb-4">
+                <input id="shareUrlInput" type="text" readonly class="w-full bg-slate-800 text-slate-100 text-xs font-mono px-3 py-2.5 rounded-xl border border-slate-700 focus:outline-none select-all" />
+                <button id="modalCopyBtn" class="control-btn bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl whitespace-nowrap cursor-pointer">
+                    Copy
+                </button>
+            </div>
+
+            <!-- Action Grid: Native Share & Download Portable Classroom File -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+                <button id="nativeShareBtn" type="button" class="control-btn flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm cursor-pointer">
+                    <span>📲</span>
+                    <span>Share via App</span>
+                </button>
+                <button id="downloadHtmlBtn" type="button" class="control-btn flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm cursor-pointer">
+                    <span>📥</span>
+                    <span>Save Portable File</span>
+                </button>
+            </div>
+
+            <!-- Direct Classroom App Launchers (Works even when Web Share API is blocked in iframes) -->
+            <div class="grid grid-cols-3 gap-2 mb-4">
+                <a id="whatsappShareLink" target="_blank" rel="noopener noreferrer" class="control-btn flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-500 text-white font-semibold py-2 px-2.5 rounded-xl text-xs cursor-pointer text-center">
+                    <span>💬 WhatsApp</span>
+                </a>
+                <a id="classroomShareLink" target="_blank" rel="noopener noreferrer" class="control-btn flex items-center justify-center gap-1.5 bg-sky-600 hover:bg-sky-500 text-white font-semibold py-2 px-2.5 rounded-xl text-xs cursor-pointer text-center">
+                    <span>🎓 Classroom</span>
+                </a>
+                <a id="emailShareLink" class="control-btn flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-white font-semibold py-2 px-2.5 rounded-xl text-xs cursor-pointer text-center">
+                    <span>✉️ Email</span>
+                </a>
+            </div>
+
+            <!-- Live QR Code for Smart Board Projection -->
+            <div id="qrSection" class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-3 flex items-center gap-3.5">
+                <div class="bg-white p-1.5 rounded-lg shrink-0">
+                    <img id="qrCodeImg" alt="Scan to open S.A.V's Pen-Drop" class="w-20 h-20 block" />
+                </div>
+                <div class="text-xs text-slate-300 leading-relaxed">
+                    <p class="font-bold text-white mb-0.5">Scan on Smart Board</p>
+                    <p id="qrHintText" class="text-[11px] text-slate-400">
+                        Students can point their phone camera here to join the Pen-Drop physics demo!
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Smart Board & Mobile Touch Controls Bar (Large Ergonomic Buttons) -->
+    <section class="w-full max-w-5xl mt-3 sm:mt-4 bg-slate-800/95 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3 sm:p-4 shadow-xl flex flex-wrap items-center justify-center sm:justify-between gap-2.5 sm:gap-3">
+        
+        <!-- Left Controls: Play/Pause & Audio -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <button id="playPauseBtn" class="control-btn flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-3 rounded-xl shadow-lg shadow-amber-500/20 cursor-pointer text-xs sm:text-sm">
+                <svg id="playIcon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <svg id="pauseIcon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                <span id="playPauseText">Pause</span>
+            </button>
+
+            <button id="soundBtn" class="control-btn flex items-center gap-2 bg-slate-700 hover:bg-slate-600 text-white font-semibold px-4 py-3 rounded-xl border border-slate-600 cursor-pointer text-xs sm:text-sm" title="Toggle Suspense & Learning Audio">
+                <svg id="soundOffIcon" class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" /></svg>
+                <svg id="soundOnIcon" class="hidden w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>
+                <span id="soundText">Audio: OFF</span>
+            </button>
+        </div>
+
+        <!-- Student Learning & Interactive Effects Controls -->
+        <div class="flex items-center justify-center gap-2 sm:gap-2.5 flex-wrap">
+            <button id="teaseNowBtn" class="control-btn flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-3 rounded-xl shadow-md shadow-indigo-600/20 text-xs sm:text-sm cursor-pointer">
+                <span>🤌</span>
+                <span>Trigger Fake Drop</span>
+            </button>
+
+            <button id="physicsHudBtn" class="control-btn flex items-center gap-1.5 bg-cyan-700 hover:bg-cyan-600 text-white font-semibold px-4 py-3 rounded-xl border border-cyan-500/40 text-xs sm:text-sm cursor-pointer">
+                <span>📐</span>
+                <span id="physicsHudText">Physics Vectors: ON</span>
+            </button>
+
+            <button id="quizPopBtn" class="control-btn flex items-center gap-1.5 bg-purple-700 hover:bg-purple-600 text-white font-semibold px-4 py-3 rounded-xl border border-purple-500/40 text-xs sm:text-sm cursor-pointer">
+                <span>💡</span>
+                <span>Class Quiz Pop!</span>
+            </button>
+
+            <button id="zoomToggleBtn" class="control-btn flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-4 py-3 rounded-xl border border-slate-600 text-xs sm:text-sm cursor-pointer">
+                <span>🎥</span>
+                <span id="zoomText">Zoom: ON</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Copyright, AI & Source Acknowledgments Footer -->
+    <footer class="w-full max-w-5xl mt-4 pt-3 border-t border-slate-800/90 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+        <div>
+            <p class="font-semibold text-slate-200">
+                &copy; <span id="copyright-year">2026</span> Sebastian A.V. All Rights Reserved. • <span class="text-amber-400">S.A.V's Pen-Drop</span>
+            </p>
+            <p class="text-[11px] text-slate-400 mt-0.5">
+                Interactive educational simulation designed for Smart Boards, tablets, and mobile classrooms.
+            </p>
+        </div>
+        <button id="creditsModalBtn" class="control-btn bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl border border-slate-700 font-medium text-xs cursor-pointer whitespace-nowrap">
+            AI &amp; Source Acknowledgments
+        </button>
+    </footer>
+
+    <!-- AI & Source Acknowledgments + Student Quiz Modal -->
+    <div id="creditsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl text-slate-200">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                <h2 class="text-lg font-bold text-white">Acknowledgments &amp; Copyright</h2>
+                <button id="closeCreditsBtn" class="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800 cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm leading-relaxed text-slate-300">
+                <p>
+                    <strong class="text-amber-400">Copyright &amp; Original Concept:</strong><br>
+                    &copy; 2026 <strong>Sebastian A.V.</strong> All rights reserved. Created as an engaging classroom visual tool (<em>S.A.V's Pen-Drop</em>) to spark student curiosity around gravity, potential energy, static friction, and reaction time.
+                </p>
+                <p>
+                    <strong class="text-cyan-400">AI Generation Acknowledgment:</strong><br>
+                    Interactive HTML5 Canvas kinematics, procedural animations, and educational visual effects were co-developed with the assistance of <strong>Google Gemini AI</strong> based on Sebastian A.V.'s original creative direction.
+                </p>
+                <p>
+                    <strong class="text-emerald-400">Open-Source Libraries &amp; Typography:</strong><br>
+                    • <strong>Tailwind CSS</strong> (MIT License) — Responsive Smart Board &amp; mobile layout.<br>
+                    • <strong>Tone.js</strong> (MIT License) — Real-time Web Audio synthesizer &amp; foley effects.<br>
+                    • <strong>Google Fonts</strong> (Open Font License) — <em>Inter</em> &amp; <em>Caveat</em> chalkboard script.
+                </p>
+            </div>
+            <div class="mt-5 flex justify-end">
+                <button id="confirmCreditsBtn" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer">
+                    Back to Classroom
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Student Learning Quiz Pop-up Card -->
+    <div id="quizModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-purple-500/50 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl text-slate-200">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-purple-400 bg-purple-950/80 px-3 py-1 rounded-full border border-purple-500/30">
+                    Classroom Physics Check!
+                </span>
+                <button id="closeQuizBtn" class="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800 cursor-pointer">✕</button>
+            </div>
+            <h3 id="quizQuestion" class="text-base sm:text-lg font-bold text-white mb-4">
+                Why doesn't the pen fall when S.A.V loosens his fingers slightly?
+            </h3>
+            <div id="quizOptions" class="space-y-2.5"></div>
+            <p id="quizFeedback" class="hidden mt-4 text-xs sm:text-sm font-medium p-3 rounded-xl bg-slate-800 border border-slate-700"></p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * S.A.V'S PEN-DROP — Interactive Classroom Video & Learning Simulation
+         * Copyright (c) Sebastian A.V. All Rights Reserved.
+         * Built for Smart Boards, Tablets, Desktops, and Mobile Phones.
+         */
+
+        const canvas = document.getElementById('sceneCanvas');
+        const ctx = canvas.getContext('2d');
+        const videoContainer = document.getElementById('videoContainer');
+
+        // UI Elements
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const playIcon = document.getElementById('playIcon');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const playPauseText = document.getElementById('playPauseText');
+        const pausedOverlay = document.getElementById('paused-overlay');
+        const soundBtn = document.getElementById('soundBtn');
+        const soundOffIcon = document.getElementById('soundOffIcon');
+        const soundOnIcon = document.getElementById('soundOnIcon');
+        const soundText = document.getElementById('soundText');
+        const teaseNowBtn = document.getElementById('teaseNowBtn');
+        const physicsHudBtn = document.getElementById('physicsHudBtn');
+        const physicsHudText = document.getElementById('physicsHudText');
+        const quizPopBtn = document.getElementById('quizPopBtn');
+        const zoomToggleBtn = document.getElementById('zoomToggleBtn');
+        const zoomText = document.getElementById('zoomText');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const copyLinkBtn = document.getElementById('copyLinkBtn');
+        const copyLinkText = document.getElementById('copyLinkText');
+        const toastNotification = document.getElementById('toast-notification');
+        const shareModal = document.getElementById('shareModal');
+        const closeShareModalBtn = document.getElementById('closeShareModalBtn');
+        const shareUrlInput = document.getElementById('shareUrlInput');
+        const modalCopyBtn = document.getElementById('modalCopyBtn');
+        const nativeShareBtn = document.getElementById('nativeShareBtn');
+        const downloadHtmlBtn = document.getElementById('downloadHtmlBtn');
+        const whatsappShareLink = document.getElementById('whatsappShareLink');
+        const classroomShareLink = document.getElementById('classroomShareLink');
+        const emailShareLink = document.getElementById('emailShareLink');
+        const qrCodeImg = document.getElementById('qrCodeImg');
+        const qrHintText = document.getElementById('qrHintText');
+        const tensionBar = document.getElementById('tension-bar');
+        const teaseCounterEl = document.getElementById('tease-counter');
+        const subtitleText = document.getElementById('subtitle-text');
+        const timecodeEl = document.getElementById('timecode');
+        const recDot = document.getElementById('rec-dot');
+
+        // Modals
+        const creditsModal = document.getElementById('creditsModal');
+        const creditsModalBtn = document.getElementById('creditsModalBtn');
+        const closeCreditsBtn = document.getElementById('closeCreditsBtn');
+        const confirmCreditsBtn = document.getElementById('confirmCreditsBtn');
+        const quizModal = document.getElementById('quizModal');
+        const closeQuizBtn = document.getElementById('closeQuizBtn');
+        const quizQuestionEl = document.getElementById('quizQuestion');
+        const quizOptionsEl = document.getElementById('quizOptions');
+        const quizFeedbackEl = document.getElementById('quizFeedback');
+
+        // Application State
+        let isPlaying = true;
+        let audioEnabled = false;
+        let autoZoom = true;
+        let showPhysicsVectors = true;
+        let elapsedTime = 0;
+        let lastFrameTime = performance.now();
+        let fakeOutCount = 0;
+
+        // Animation State Machine
+        const state = {
+            phase: 'POISE',
+            phaseTimer: 0,
+            phaseDuration: 2.5,
+            tension: 0.2,
+            fingerOpenness: 0.0,   // 0 = tight grip, 0.86 = barely holding on (never 1.0!)
+            penSlipOffset: 0.0,    // Pixels pen slides downward between fingers
+            penTiltAngle: 0.25,    // Radians
+            eyebrowRaise: 0.0,
+            eyeDartX: 0.0,
+            eyeDartY: 0.0,
+            smirkAmount: 0.0,
+            cameraZoom: 1.0,
+            cameraPanX: 0.0,
+            cameraPanY: 0.0,
+            sweatDrops: [],
+            particles: [],         // Fun celebration & physics sparkles
+            floatingLabels: []     // Interactive pop-up learning callouts
+        };
+
+        const subtitles = {
+            STARE: [
+                "*S.A.V locks eyes with the silent classroom...*",
+                "\"Observe the pen: Potential Energy is waiting...\"",
+                "*Everyone holds their breath in class...*"
+            ],
+            POISE: [
+                "*Holds the pen deliberately over the floor...*",
+                "*Static friction vs. Gravity — who wins today?*",
+                "\"Watch closely... is it going to fall?\""
+            ],
+            FAKE_RELEASE: [
+                "*GASP! Fingers open—the pen slips downward!*",
+                "*Acceleration g = 9.8 m/s² tries to pull it down!*",
+                "*99% released... hovering on the brink!*"
+            ],
+            SNATCH_BACK: [
+                "*SNAP! Friction & reflexes catch it in mid-air!*",
+                "\"Not today! Kinetic energy denied!\"",
+                "*S.A.V refuses to let the pen touch the floor!*"
+            ],
+            SMIRK: [
+                "*S.A.V smirks knowingly at the startled students.*",
+                "\"Physics lesson #1: Never blink in my class!\"",
+                "*Adjusts grip and prepares another suspense tease...*"
+            ]
+        };
+
+        const quizBank = [
+            {
+                q: "Which upward force stops S.A.V's pen from falling when his fingers grip it?",
+                options: ["Static Friction Force", "Magnetic Levitation", "Air Resistance Alone"],
+                correct: 0,
+                explanation: "Spot on! Static friction between his fingers and the pen barrel balances gravity (mg) so net force = 0!"
+            },
+            {
+                q: "When S.A.V holds the pen high above the floor without dropping it, what energy does the pen have?",
+                options: ["Sound Energy", "Gravitational Potential Energy (U = mgh)", "Nuclear Energy"],
+                correct: 1,
+                explanation: "Correct! Because it is held at height 'h' above the floor, it stores Gravitational Potential Energy."
+            },
+            {
+                q: "During the 'Fake-Out' slip, why does S.A.V catch the pen so quickly?",
+                options: ["Gravity turns off", "Human reaction time & rapid normal force increase", "The pen floats"],
+                correct: 1,
+                explanation: "Awesome! By squeezing his fingers shut, he increases the normal force and friction instantly!"
+            }
+        ];
+
+        // Procedural Web Audio (Tone.js) Setup
+        let tensionSynth = null;
+        let snapSynth = null;
+        let chimeSynth = null;
+
+        async function initAudio() {
+            if (tensionSynth) return;
+            await Tone.start();
+
+            tensionSynth = new Tone.MonoSynth({
+                oscillator: { type: 'triangle' },
+                envelope: { attack: 0.4, decay: 0.2, sustain: 0.8, release: 0.8 },
+                filterEnvelope: { attack: 0.5, baseFrequency: 95, octaves: 2 }
+            }).toDestination();
+            tensionSynth.volume.value = -16;
+
+            snapSynth = new Tone.MembraneSynth({
+                pitchDecay: 0.02,
+                octaves: 4,
+                envelope: { attack: 0.001, decay: 0.15, sustain: 0 }
+            }).toDestination();
+            snapSynth.volume.value = -8;
+
+            chimeSynth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: 'sine' },
+                envelope: { attack: 0.01, decay: 0.25, sustain: 0, release: 0.3 }
+            }).toDestination();
+            chimeSynth.volume.value = -10;
+        }
+
+        function playSoundCue(type) {
+            if (!audioEnabled || !tensionSynth) return;
+            try {
+                const now = Tone.now();
+                if (type === 'POISE') {
+                    tensionSynth.triggerAttackRelease('C2', '1.8', now);
+                } else if (type === 'FAKE_RELEASE') {
+                    tensionSynth.triggerAttackRelease('F#2', '0.6', now);
+                } else if (type === 'SNATCH_BACK') {
+                    snapSynth.triggerAttackRelease('G3', '16n', now);
+                    chimeSynth.triggerAttackRelease(['E5', 'G5'], '16n', now + 0.05);
+                } else if (type === 'SPARKLE') {
+                    chimeSynth.triggerAttackRelease(['C5', 'E5', 'B5'], '16n', now);
+                }
+            } catch (e) {
+                // Ignore rapid trigger overlap
+            }
+        }
+
+        // Responsive High-DPI Canvas Resize
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Spawn Fun Student Learning Sparkles & Pop-up Words
+        function spawnLearningBurst(x, y, labelText) {
+            const colors = ['#fbbf24', '#38bdf8', '#a855f7', '#34d399', '#f472b6'];
+            for (let i = 0; i < 16; i++) {
+                const angle = (Math.PI * 2 * i) / 16 + Math.random() * 0.3;
+                const speed = 45 + Math.random() * 95;
+                state.particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 20,
+                    size: 3 + Math.random() * 4,
+                    color: colors[i % colors.length],
+                    life: 0,
+                    maxLife: 0.75 + Math.random() * 0.35
+                });
+            }
+            if (labelText) {
+                state.floatingLabels.push({
+                    x,
+                    y: y - 16,
+                    text: labelText,
+                    life: 0,
+                    maxLife: 1.35
+                });
+            }
+        }
+
+        // Transition between animation phases
+        function setPhase(newPhase) {
+            state.phase = newPhase;
+            state.phaseTimer = 0;
+
+            const list = subtitles[newPhase];
+            subtitleText.textContent = list[Math.floor(Math.random() * list.length)];
+
+            const w = canvas.width / (Math.min(window.devicePixelRatio || 1, 2));
+            const h = canvas.height / (Math.min(window.devicePixelRatio || 1, 2));
+
+            if (newPhase === 'STARE') {
+                state.phaseDuration = 2.2;
+            } else if (newPhase === 'POISE') {
+                state.phaseDuration = 2.5;
+                playSoundCue('POISE');
+            } else if (newPhase === 'FAKE_RELEASE') {
+                state.phaseDuration = 0.95;
+                playSoundCue('FAKE_RELEASE');
+                spawnSweatDrop();
+            } else if (newPhase === 'SNATCH_BACK') {
+                state.phaseDuration = 0.6;
+                fakeOutCount++;
+                teaseCounterEl.textContent = `${fakeOutCount} Fake-out${fakeOutCount === 1 ? '' : 's'}`;
+                playSoundCue('SNATCH_BACK');
+                spawnLearningBurst(w * 0.62, h * 0.45, 'CAUGHT! Friction Wins!');
+            } else if (newPhase === 'SMIRK') {
+                state.phaseDuration = 2.0;
+            }
+        }
+
+        function spawnSweatDrop() {
+            state.sweatDrops.push({
+                xOffset: 38 + Math.random() * 10,
+                yOffset: -65,
+                life: 0,
+                maxLife: 1.1
+            });
+        }
+
+        // Update Physics & Character Kinematics
+        function update(dt) {
+            elapsedTime += dt;
+            state.phaseTimer += dt;
+
+            // Update Timecode Display
+            const totalSecs = Math.floor(elapsedTime);
+            const hrs = String(Math.floor(totalSecs / 3600)).padStart(2, '0');
+            const mins = String(Math.floor((totalSecs % 3600) / 60)).padStart(2, '0');
+            const secs = String(totalSecs % 60).padStart(2, '0');
+            const frames = String(Math.floor((elapsedTime % 1) * 30)).padStart(2, '0');
+            timecodeEl.textContent = `${hrs}:${mins}:${secs}:${frames}`;
+            recDot.style.opacity = Math.floor(elapsedTime * 2) % 2 === 0 ? '1' : '0.2';
+
+            const progress = Math.min(state.phaseTimer / state.phaseDuration, 1.0);
+
+            if (state.phase === 'STARE') {
+                state.tension = lerp(state.tension, 0.25, dt * 3);
+                state.fingerOpenness = lerp(state.fingerOpenness, 0.05, dt * 5);
+                state.penSlipOffset = lerp(state.penSlipOffset, 0, dt * 6);
+                state.penTiltAngle = lerp(state.penTiltAngle, 0.25, dt * 4);
+                state.eyebrowRaise = lerp(state.eyebrowRaise, 0.4, dt * 4);
+                state.eyeDartX = Math.sin(elapsedTime * 2) * 2.5;
+                state.eyeDartY = 0;
+                state.smirkAmount = lerp(state.smirkAmount, 0.1, dt * 3);
+
+                if (progress >= 1.0) setPhase('POISE');
+
+            } else if (state.phase === 'POISE') {
+                state.tension = lerp(0.25, 0.72, progress);
+                state.fingerOpenness = lerp(0.05, 0.45, progress);
+                state.penSlipOffset = lerp(0, 5, progress);
+                state.penTiltAngle = lerp(0.25, 1.15, progress);
+                state.eyebrowRaise = lerp(0.4, 0.85, progress);
+                state.eyeDartX = progress > 0.5 ? 4 : 0;
+                state.eyeDartY = progress > 0.5 ? 3 : 0;
+                state.smirkAmount = lerp(state.smirkAmount, 0.0, dt * 5);
+
+                if (progress >= 1.0) setPhase('FAKE_RELEASE');
+
+            } else if (state.phase === 'FAKE_RELEASE') {
+                const tremble = Math.sin(elapsedTime * 48) * 1.4;
+                state.tension = lerp(0.72, 1.0, progress);
+                state.fingerOpenness = lerp(0.45, 0.86, Math.sin(progress * Math.PI * 0.5));
+                state.penSlipOffset = lerp(5, 19, Math.sin(progress * Math.PI * 0.5)) + tremble * 0.4;
+                state.penTiltAngle = lerp(1.15, 1.48, progress) + tremble * 0.03;
+                state.eyebrowRaise = 1.0;
+                state.eyeDartX = 5;
+                state.eyeDartY = 4;
+
+                if (progress >= 1.0) setPhase('SNATCH_BACK');
+
+            } else if (state.phase === 'SNATCH_BACK') {
+                state.tension = lerp(1.0, 0.35, progress);
+                state.fingerOpenness = lerp(0.86, 0.0, Math.min(progress * 2.5, 1));
+                state.penSlipOffset = lerp(19, 0, Math.min(progress * 2.5, 1));
+                state.penTiltAngle = lerp(1.48, 0.35, progress);
+                state.eyebrowRaise = lerp(1.0, 0.3, progress);
+                state.eyeDartX = 0;
+                state.eyeDartY = 0;
+                state.smirkAmount = lerp(0.0, 0.85, progress);
+
+                if (progress >= 1.0) setPhase('SMIRK');
+
+            } else if (state.phase === 'SMIRK') {
+                state.tension = lerp(state.tension, 0.15, dt * 3);
+                state.fingerOpenness = 0.0;
+                state.penSlipOffset = 0.0;
+                state.penTiltAngle = 0.35 + Math.sin(elapsedTime * 3) * 0.05;
+                state.smirkAmount = 0.85;
+                state.eyebrowRaise = 0.5 + Math.sin(elapsedTime * 4) * 0.15;
+
+                if (progress >= 1.0) setPhase('STARE');
+            }
+
+            tensionBar.style.width = `${Math.round(state.tension * 100)}%`;
+
+            // Dynamic Camera Zoom toward S.A.V's Extended Hand & Pen
+            const targetZoom = autoZoom
+                ? (state.phase === 'FAKE_RELEASE' ? 1.42 : (state.phase === 'POISE' ? 1.16 : 1.0))
+                : 1.0;
+            const targetPanX = autoZoom && (state.phase === 'FAKE_RELEASE' || state.phase === 'POISE') ? -95 : 0;
+            const targetPanY = autoZoom && (state.phase === 'FAKE_RELEASE' || state.phase === 'POISE') ? -18 : 0;
+
+            state.cameraZoom = lerp(state.cameraZoom, targetZoom, dt * 4.5);
+            state.cameraPanX = lerp(state.cameraPanX, targetPanX, dt * 4.5);
+            state.cameraPanY = lerp(state.cameraPanY, targetPanY, dt * 4.5);
+
+            // Update sweat drops
+            for (let i = state.sweatDrops.length - 1; i >= 0; i--) {
+                state.sweatDrops[i].life += dt;
+                if (state.sweatDrops[i].life >= state.sweatDrops[i].maxLife) {
+                    state.sweatDrops.splice(i, 1);
+                }
+            }
+
+            // Update celebration particles
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.life += dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 180 * dt; // Gravity on sparkles!
+                if (p.life >= p.maxLife) state.particles.splice(i, 1);
+            }
+
+            // Update floating educational callout labels
+            for (let i = state.floatingLabels.length - 1; i >= 0; i--) {
+                const lbl = state.floatingLabels[i];
+                lbl.life += dt;
+                lbl.y -= 28 * dt;
+                if (lbl.life >= lbl.maxLife) state.floatingLabels.splice(i, 1);
+            }
+        }
+
+        function lerp(a, b, t) {
+            return a + (b - a) * Math.min(Math.max(t, 0), 1);
+        }
+
+        // Render Classroom Environment, S.A.V, Extended Arm, and Suspended Pen
+        function render() {
+            const w = canvas.width / (Math.min(window.devicePixelRatio || 1, 2));
+            const h = canvas.height / (Math.min(window.devicePixelRatio || 1, 2));
+
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.save();
+            ctx.translate(w / 2 + state.cameraPanX * (w / 900), h / 2 + state.cameraPanY * (h / 506));
+            ctx.scale(state.cameraZoom, state.cameraZoom);
+            ctx.translate(-w / 2, -h / 2);
+
+            drawClassroomBackground(w, h);
+            drawTeacherAndPen(w, h);
+
+            ctx.restore();
+
+            // Render screen-space student learning sparkles & popups
+            drawEffectsOverlay();
+
+            // Dramatic red vignette pulse during FAKE_RELEASE
+            if (state.phase === 'FAKE_RELEASE') {
+                const grad = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.65);
+                grad.addColorStop(0, 'rgba(239, 68, 68, 0)');
+                grad.addColorStop(1, 'rgba(239, 68, 68, 0.22)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, w, h);
+            }
+        }
+
+        function drawEffectsOverlay() {
+            // Sparkle particles
+            state.particles.forEach(p => {
+                const alpha = 1 - p.life / p.maxLife;
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = Math.max(0, alpha);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // Floating Learning Callouts
+            state.floatingLabels.forEach(lbl => {
+                const alpha = 1 - Math.pow(lbl.life / lbl.maxLife, 2);
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, alpha);
+                ctx.font = "800 15px 'Inter', sans-serif";
+                const textW = ctx.measureText(lbl.text).width;
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+                roundRect(ctx, lbl.x - textW / 2 - 12, lbl.y - 16, textW + 24, 26, 12);
+                ctx.fill();
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#fde68a';
+                ctx.textAlign = 'center';
+                ctx.fillText(lbl.text, lbl.x, lbl.y + 2);
+                ctx.restore();
+            });
+        }
+
+        function drawClassroomBackground(w, h) {
+            // Warm classroom wall
+            const wallGrad = ctx.createLinearGradient(0, 0, 0, h);
+            wallGrad.addColorStop(0, '#e2e8f0');
+            wallGrad.addColorStop(0.78, '#cbd5e1');
+            wallGrad.addColorStop(1, '#94a3b8');
+            ctx.fillStyle = wallGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Wooden Classroom Floor
+            const floorY = h * 0.82;
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(0, floorY, w, h - floorY);
+
+            // Floorboard perspective lines
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+            ctx.lineWidth = 1.5;
+            for (let i = 0; i < 8; i++) {
+                const y = floorY + (i * (h - floorY)) / 7;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            // Large Classic Green Chalkboard
+            const boardX = w * 0.08;
+            const boardY = h * 0.11;
+            const boardW = w * 0.64;
+            const boardH = h * 0.52;
+
+            // Wooden Frame
+            ctx.fillStyle = '#5c2d16';
+            roundRect(ctx, boardX - 10, boardY - 10, boardW + 20, boardH + 20, 8);
+            ctx.fill();
+
+            // Slate Surface
+            const boardGrad = ctx.createLinearGradient(boardX, boardY, boardX + boardW, boardY + boardH);
+            boardGrad.addColorStop(0, '#1e3a2f');
+            boardGrad.addColorStop(1, '#142921');
+            ctx.fillStyle = boardGrad;
+            ctx.fillRect(boardX, boardY, boardW, boardH);
+
+            // Chalkboard Lesson Notes branded for S.A.V's Pen-Drop
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.font = `700 ${Math.max(16, w * 0.025)}px 'Caveat', cursive`;
+            ctx.fillText("S.A.V'S PEN-DROP: GRAVITY LAB (g = 9.8 m/s²)", boardX + 22, boardY + 40);
+
+            ctx.font = `600 ${Math.max(14, w * 0.02)}px 'Caveat', cursive`;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+            ctx.fillText('• Potential Energy: U = mgh  (Maximum at top!)', boardX + 26, boardY + 74);
+            ctx.fillText('• Static Friction ≥ mg  →  Pen stays suspended!', boardX + 26, boardY + 104);
+            ctx.fillStyle = '#fde047';
+            ctx.fillText('• Rule #1: S.A.V NEVER lets the pen hit the floor!', boardX + 26, boardY + 134);
+
+            // Chalk Tray
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(boardX - 14, boardY + boardH + 6, boardW + 28, 10);
+
+            // Wooden Teacher's Desk on the left
+            const deskX = w * 0.04;
+            const deskY = h * 0.68;
+            ctx.fillStyle = '#92400e';
+            roundRect(ctx, deskX, deskY, w * 0.21, h * 0.18, 6);
+            ctx.fill();
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(deskX + 20, deskY - 14, 54, 14);
+            ctx.fillStyle = '#2563eb';
+            ctx.fillRect(deskX + 24, deskY - 26, 46, 12);
+        }
+
+        function drawTeacherAndPen(w, h) {
+            const breath = Math.sin(elapsedTime * 2.4) * 2.5;
+            const teacherX = w * 0.44;
+            const floorY = h * 0.85;
+
+            ctx.save();
+            ctx.translate(teacherX, floorY);
+
+            // Legs & Shoes
+            ctx.fillStyle = '#1e293b';
+            roundRect(ctx, -34, -135, 28, 130, 8);
+            ctx.fill();
+            roundRect(ctx, 6, -135, 28, 130, 8);
+            ctx.fill();
+
+            ctx.fillStyle = '#0f172a';
+            roundRect(ctx, -38, -14, 38, 14, 6);
+            ctx.fill();
+            roundRect(ctx, 4, -14, 38, 14, 6);
+            ctx.fill();
+
+            // Torso
+            const torsoY = -255 + breath;
+            ctx.fillStyle = '#475569';
+            roundRect(ctx, -48, torsoY, 96, 132, 22);
+            ctx.fill();
+
+            // White Dress Shirt
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.moveTo(-18, torsoY);
+            ctx.lineTo(18, torsoY);
+            ctx.lineTo(0, torsoY + 58);
+            ctx.closePath();
+            ctx.fill();
+
+            // Burgundy Tie
+            ctx.fillStyle = '#9f1239';
+            ctx.beginPath();
+            ctx.moveTo(-5, torsoY + 8);
+            ctx.lineTo(5, torsoY + 8);
+            ctx.lineTo(8, torsoY + 68);
+            ctx.lineTo(0, torsoY + 78);
+            ctx.lineTo(-8, torsoY + 68);
+            ctx.closePath();
+            ctx.fill();
+
+            // Left Arm
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 22;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-44, torsoY + 18);
+            ctx.lineTo(-68, torsoY + 68);
+            ctx.lineTo(-42, torsoY + 108);
+            ctx.stroke();
+
+            // Head & Face
+            const headY = torsoY - 46;
+            ctx.fillStyle = '#fed7aa';
+            ctx.fillRect(-12, torsoY - 14, 24, 20);
+
+            ctx.fillStyle = '#ffedd5';
+            ctx.beginPath();
+            ctx.ellipse(0, headY, 34, 42, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Distinguished Hair
+            ctx.fillStyle = '#64748b';
+            ctx.beginPath();
+            ctx.arc(0, headY - 8, 35, Math.PI * 0.95, Math.PI * 2.05);
+            ctx.fill();
+            ctx.fillRect(-35, headY - 10, 7, 22);
+            ctx.fillRect(28, headY - 10, 7, 22);
+
+            // Glasses
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(-13, headY - 2, 11, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(14, headY - 2, 11, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-2, headY - 2);
+            ctx.lineTo(3, headY - 2);
+            ctx.stroke();
+
+            // Eyes
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(-13 + state.eyeDartX, headY - 2 + state.eyeDartY, 3.2, 0, Math.PI * 2);
+            ctx.arc(14 + state.eyeDartX, headY - 2 + state.eyeDartY, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eyebrows
+            const browOffset = state.eyebrowRaise * 6;
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(-23, headY - 15 - browOffset * 0.4);
+            ctx.lineTo(-4, headY - 17 - browOffset);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(4, headY - 17 - browOffset);
+            ctx.lineTo(23, headY - 15 - browOffset * 0.4);
+            ctx.stroke();
+
+            // Mouth / Smirk
+            ctx.strokeStyle = '#7c2d12';
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.moveTo(-10, headY + 20);
+            ctx.quadraticCurveTo(0, headY + 20 + state.smirkAmount * 4, 13, headY + 18 - state.smirkAmount * 7);
+            ctx.stroke();
+
+            // Sweat Drops
+            state.sweatDrops.forEach(drop => {
+                const alpha = 1 - drop.life / drop.maxLife;
+                ctx.fillStyle = `rgba(56, 189, 248, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(drop.xOffset, headY - 15 + drop.life * 28, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Right Arm extended out
+            const shoulderX = 44;
+            const shoulderY = torsoY + 18;
+            const elbowX = 105;
+            const elbowY = torsoY + 34 + Math.sin(elapsedTime * 3) * 1.5;
+            const handX = 168;
+            const handY = torsoY + 22 - state.eyebrowRaise * 4;
+
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 22;
+            ctx.beginPath();
+            ctx.moveTo(shoulderX, shoulderY);
+            ctx.lineTo(elbowX, elbowY);
+            ctx.lineTo(handX, handY);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(handX - 6, handY + 1, 11, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw Hand, Pen & Educational Physics Force Vectors
+            drawHandAndPen(handX, handY);
+
+            ctx.restore();
+        }
+
+        function drawHandAndPen(hx, hy) {
+            ctx.save();
+            ctx.translate(hx + 10, hy + 2);
+
+            // Dotted Gravity Guide Line below the pen
+            const dropWarningAlpha = 0.2 + state.tension * 0.55;
+            ctx.save();
+            ctx.setLineDash([4, 6]);
+            ctx.strokeStyle = `rgba(239, 68, 68, ${dropWarningAlpha})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(14, 24 + state.penSlipOffset);
+            ctx.lineTo(14, 210);
+            ctx.stroke();
+
+            // Target ring on floor
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.ellipse(14, 212, 16, 5, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // Educational Physics Force Arrows (Toggleable for Students!)
+            if (showPhysicsVectors) {
+                drawPhysicsVectors(14, 6 + state.penSlipOffset);
+            }
+
+            // THE PEN
+            ctx.save();
+            ctx.translate(12, 6 + state.penSlipOffset);
+            ctx.rotate(state.penTiltAngle);
+
+            ctx.fillStyle = '#1d4ed8';
+            roundRect(ctx, -28, -4.5, 62, 9, 4);
+            ctx.fill();
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(2, -5, 5, 10);
+            ctx.fillRect(-20, -6.5, 22, 2.5);
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.moveTo(34, -4.5);
+            ctx.lineTo(48, 0);
+            ctx.lineTo(34, 4.5);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#1e3a8a';
+            roundRect(ctx, -32, -4.5, 6, 9, 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Palm & Fingers
+            ctx.fillStyle = '#ffedd5';
+            ctx.beginPath();
+            ctx.ellipse(2, 2, 14, 11, -0.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            const thumbGap = state.fingerOpenness * 6.5;
+            ctx.save();
+            ctx.translate(10, 8 + thumbGap);
+            ctx.rotate(0.3 + state.fingerOpenness * 0.35);
+            ctx.fillStyle = '#fed7aa';
+            roundRect(ctx, -6, -4, 18, 8, 4);
+            ctx.fill();
+            ctx.restore();
+
+            const indexLift = state.fingerOpenness * 8.5;
+            ctx.save();
+            ctx.translate(11, -5 - indexLift);
+            ctx.rotate(-0.15 - state.fingerOpenness * 0.45);
+            ctx.fillStyle = '#ffedd5';
+            strokeAndFillFinger(-5, -4, 21, 7.5);
+            ctx.restore();
+
+            if (state.phase === 'FAKE_RELEASE') {
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(14, 2, 24, -0.6, 0.6);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(14, 2, 24, Math.PI - 0.6, Math.PI + 0.6);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        // Draws clear, student-friendly Upward Friction & Downward Gravity Arrows
+        function drawPhysicsVectors(px, py) {
+            ctx.save();
+            const frictionStrength = state.phase === 'FAKE_RELEASE' ? 24 : 44;
+            const gravityStrength = 44;
+
+            // Upward Static Friction Vector (Emerald Green)
+            ctx.strokeStyle = '#10b981';
+            ctx.fillStyle = '#10b981';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(px + 26, py);
+            ctx.lineTo(px + 26, py - frictionStrength);
+            ctx.stroke();
+            // Arrowhead up
+            ctx.beginPath();
+            ctx.moveTo(px + 26, py - frictionStrength - 6);
+            ctx.lineTo(px + 21, py - frictionStrength + 2);
+            ctx.lineTo(px + 31, py - frictionStrength + 2);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.font = "700 10px 'Inter', sans-serif";
+            ctx.fillText('F_friction', px + 35, py - frictionStrength + 4);
+
+            // Downward Gravity Vector (Rose Red)
+            ctx.strokeStyle = '#f43f5e';
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath();
+            ctx.moveTo(px + 26, py + 8);
+            ctx.lineTo(px + 26, py + 8 + gravityStrength);
+            ctx.stroke();
+            // Arrowhead down
+            ctx.beginPath();
+            ctx.moveTo(px + 26, py + 8 + gravityStrength + 6);
+            ctx.lineTo(px + 21, py + 8 + gravityStrength - 2);
+            ctx.lineTo(px + 31, py + 8 + gravityStrength - 2);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillText('F_gravity (mg)', px + 35, py + 8 + gravityStrength);
+            ctx.restore();
+        }
+
+        function strokeAndFillFinger(x, y, w, h) {
+            roundRect(ctx, x, y, w, h, 4);
+            ctx.fill();
+            ctx.strokeStyle = '#fdba74';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        function roundRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        // Main Animation Loop
+        function animate(now) {
+            const dt = Math.min((now - lastFrameTime) / 1000, 0.1);
+            lastFrameTime = now;
+
+            if (isPlaying) {
+                update(dt);
+            }
+            render();
+
+            requestAnimationFrame(animate);
+        }
+
+        // Interactive Canvas Tap/Click for Smart Boards & Phones
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+
+            if (!isPlaying) {
+                playPauseBtn.click();
+            }
+            setPhase('FAKE_RELEASE');
+            spawnLearningBurst(clickX, clickY, 'g = 9.8 m/s²!');
+        });
+
+        // Playback & Feature Buttons
+        playPauseBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            if (isPlaying) {
+                playIcon.classList.add('hidden');
+                pauseIcon.classList.remove('hidden');
+                playPauseText.textContent = 'Pause';
+                pausedOverlay.classList.add('hidden');
+                lastFrameTime = performance.now();
+            } else {
+                playIcon.classList.remove('hidden');
+                pauseIcon.classList.add('hidden');
+                playPauseText.textContent = 'Resume';
+                pausedOverlay.classList.remove('hidden');
+            }
+        });
+
+        soundBtn.addEventListener('click', async () => {
+            if (!audioEnabled) {
+                await initAudio();
+                audioEnabled = true;
+                soundOffIcon.classList.add('hidden');
+                soundOnIcon.classList.remove('hidden');
+                soundText.textContent = 'Audio: ON';
+                soundBtn.classList.add('border-emerald-500/60');
+                playSoundCue('SPARKLE');
+            } else {
+                audioEnabled = false;
+                soundOffIcon.classList.remove('hidden');
+                soundOnIcon.classList.add('hidden');
+                soundText.textContent = 'Audio: OFF';
+                soundBtn.classList.remove('border-emerald-500/60');
+            }
+        });
+
+        teaseNowBtn.addEventListener('click', () => {
+            if (!isPlaying) playPauseBtn.click();
+            setPhase('FAKE_RELEASE');
+        });
+
+        physicsHudBtn.addEventListener('click', () => {
+            showPhysicsVectors = !showPhysicsVectors;
+            physicsHudText.textContent = showPhysicsVectors ? 'Physics Vectors: ON' : 'Physics Vectors: OFF';
+        });
+
+        zoomToggleBtn.addEventListener('click', () => {
+            autoZoom = !autoZoom;
+            zoomText.textContent = autoZoom ? 'Zoom: ON' : 'Zoom: OFF';
+        });
+
+        // Smart Board Fullscreen Support
+        fullscreenBtn.addEventListener('click', () => {
+            try {
+                if (!document.fullscreenElement) {
+                    videoContainer.requestFullscreen().catch(() => {});
+                } else {
+                    document.exitFullscreen().catch(() => {});
+                }
+            } catch (e) {
+                // Fallback gracefully if embedded in restricted iframe
+            }
+        });
+
+        // Resolve clean shareable URL (handles sandboxed srcdoc/about:blank previews gracefully)
+        function getShareableUrl() {
+            const href = window.location.href || '';
+            if (!href || href.startsWith('about:') || href.startsWith('blob:') || href.startsWith('data:')) {
+                try {
+                    if (window.top && window.top.location && window.top.location.href &&
+                        !window.top.location.href.startsWith('about:') &&
+                        !window.top.location.href.startsWith('blob:')) {
+                        return window.top.location.href;
+                    }
+                } catch (e) {
+                    // Cross-origin parent frame blocked by browser security
+                }
+                if (document.referrer && !document.referrer.startsWith('about:')) {
+                    return document.referrer;
+                }
+                return 'https://sav-pendrop.edu';
+            }
+            return href;
+        }
+
+        function updateDirectShareLinks(shareUrl) {
+            const title = "S.A.V's Pen-Drop — Classroom Physics Simulation";
+            const message = `${title} (Created by Sebastian A.V.): ${shareUrl}`;
+            whatsappShareLink.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+            classroomShareLink.href = `https://classroom.google.com/share?url=${encodeURIComponent(shareUrl)}&title=${encodeURIComponent(title)}`;
+            emailShareLink.href = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(message)}`;
+        }
+
+        function triggerToast(message) {
+            toastNotification.textContent = message;
+            toastNotification.classList.remove('hidden');
+            playSoundCue('SPARKLE');
+            setTimeout(() => {
+                toastNotification.classList.add('hidden');
+            }, 2800);
+        }
+
+        function copyTextSafely(textToCopy) {
+            let ok = false;
+            try {
+                const tempArea = document.createElement('textarea');
+                tempArea.value = textToCopy;
+                tempArea.setAttribute('readonly', '');
+                tempArea.style.position = 'fixed';
+                tempArea.style.top = '0';
+                tempArea.style.left = '0';
+                tempArea.style.opacity = '0';
+                document.body.appendChild(tempArea);
+                tempArea.focus();
+                tempArea.select();
+                tempArea.setSelectionRange(0, textToCopy.length);
+                ok = document.execCommand('copy');
+                document.body.removeChild(tempArea);
+            } catch (err) {
+                ok = false;
+            }
+
+            if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+                try {
+                    navigator.clipboard.writeText(textToCopy).catch(() => {});
+                } catch (e) {}
+            }
+            return ok;
+        }
+
+        // Open Full Share Modal + Populate Direct Share Links & QR
+        copyLinkBtn.addEventListener('click', () => {
+            const shareUrl = getShareableUrl();
+            shareUrlInput.value = shareUrl;
+            updateDirectShareLinks(shareUrl);
+
+            // Generate instant QR code for Smart Board scanning
+            qrCodeImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(shareUrl)}`;
+            qrCodeImg.onerror = () => {
+                qrCodeImg.src = 'https://placehold.co/160x160/ffffff/0f172a?text=S.A.V+QR';
+            };
+
+            if (window.location.href.startsWith('about:') || window.location.href.startsWith('blob:')) {
+                qrHintText.textContent = 'Running in a private preview! Click "Save Portable File" or share via WhatsApp/Email below.';
+            }
+
+            shareModal.classList.remove('hidden');
+            if (copyTextSafely(shareUrl)) {
+                triggerToast('Link copied! Share via WhatsApp, Classroom, or File.');
+            }
+        });
+
+        modalCopyBtn.addEventListener('click', () => {
+            shareUrlInput.focus();
+            shareUrlInput.select();
+            const copied = copyTextSafely(shareUrlInput.value);
+            modalCopyBtn.textContent = copied ? 'Copied!' : 'Selected!';
+            triggerToast(copied ? 'Class link copied to clipboard!' : 'Link highlighted — press Ctrl+C / Tap Copy!');
+            setTimeout(() => { modalCopyBtn.textContent = 'Copy'; }, 2200);
+        });
+
+        // Native OS Share Sheet with Safe Fallback (Never throws unhandled errors in sandboxed iframes)
+        nativeShareBtn.addEventListener('click', async () => {
+            const shareUrl = getShareableUrl();
+            const shareData = {
+                title: "S.A.V's Pen-Drop — Classroom Physics Simulation",
+                text: "Check out S.A.V's Pen-Drop! Can you predict when the teacher drops the pen? (Created by Sebastian A.V.)",
+                url: shareUrl
+            };
+
+            let sharedViaNative = false;
+            if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+                try {
+                    if (!navigator.canShare || navigator.canShare(shareData)) {
+                        await navigator.share(shareData);
+                        sharedViaNative = true;
+                        triggerToast('Shared successfully!');
+                    }
+                } catch (err) {
+                    // Blocked by iframe permissions-policy or dismissed by user — fall through safely
+                    sharedViaNative = false;
+                }
+            }
+
+            if (!sharedViaNative) {
+                const fullMessage = `${shareData.title}\n${shareData.text}\n${shareUrl}`;
+                shareUrlInput.value = shareUrl;
+                shareUrlInput.focus();
+                shareUrlInput.select();
+                const copied = copyTextSafely(fullMessage);
+                triggerToast(copied
+                    ? 'Share message copied! Paste into WhatsApp, Chat, or Classroom.'
+                    : 'Use WhatsApp, Classroom, Email, or Save Portable File below!');
+            }
+        });
+
+        // Download Self-Contained Clean Portable HTML File (Strips open modal state so students open directly to class)
+        downloadHtmlBtn.addEventListener('click', () => {
+            try {
+                const clonedDoc = document.documentElement.cloneNode(true);
+                const clonedShareModal = clonedDoc.querySelector('#shareModal');
+                const clonedToast = clonedDoc.querySelector('#toast-notification');
+                if (clonedShareModal) clonedShareModal.classList.add('hidden');
+                if (clonedToast) clonedToast.classList.add('hidden');
+
+                const fullHtml = '<!DOCTYPE html>\n' + clonedDoc.outerHTML;
+                const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'SAV-Pen-Drop-Classroom.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+                triggerToast('Saved SAV-Pen-Drop-Classroom.html — ready to share!');
+            } catch (e) {
+                triggerToast('Unable to download in this browser mode.');
+            }
+        });
+
+        modalCopyBtn.addEventListener('click', () => {
+            shareUrlInput.focus();
+            shareUrlInput.select();
+            copyTextSafely(shareUrlInput.value);
+            modalCopyBtn.textContent = 'Copied!';
+            triggerToast('Class link copied to clipboard!');
+            setTimeout(() => { modalCopyBtn.textContent = 'Copy'; }, 2000);
+        });
+
+        // Native OS Share Sheet (Mobile Phones, iPads, Windows/Mac Share)
+        nativeShareBtn.addEventListener('click', async () => {
+            const shareUrl = getShareableUrl();
+            const shareData = {
+                title: "S.A.V's Pen-Drop — Classroom Physics Simulation",
+                text: "Check out S.A.V's Pen-Drop! Can you predict when the teacher drops the pen? (Created by Sebastian A.V.)",
+                url: shareUrl
+            };
+
+            if (navigator.share) {
+                try {
+                    await navigator.share(shareData);
+                    triggerToast('Shared successfully!');
+                    return;
+                } catch (err) {
+                    // User cancelled or share unavailable
+                }
+            }
+            copyTextSafely(`${shareData.title}\n${shareData.text}\n${shareUrl}`);
+            triggerToast('Share message & link copied to clipboard!');
+        });
+
+        // Download Self-Contained Portable HTML File (100% Shareable Offline/LMS/WhatsApp)
+        downloadHtmlBtn.addEventListener('click', () => {
+            const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'SAV-Pen-Drop-Classroom.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            triggerToast('Downloaded SAV-Pen-Drop-Classroom.html!');
+        });
+
+        closeShareModalBtn.addEventListener('click', () => {
+            shareModal.classList.add('hidden');
+        });
+
+        // Acknowledgments & Copyright Modal Handlers
+        creditsModalBtn.addEventListener('click', () => {
+            creditsModal.classList.remove('hidden');
+        });
+        closeCreditsBtn.addEventListener('click', () => {
+            creditsModal.classList.add('hidden');
+        });
+        confirmCreditsBtn.addEventListener('click', () => {
+            creditsModal.classList.add('hidden');
+        });
+
+        // Interactive Student Learning Quiz Pop! Handlers
+        let currentQuizIdx = 0;
+
+        function openQuizModal() {
+            const item = quizBank[currentQuizIdx % quizBank.length];
+            currentQuizIdx++;
+
+            quizQuestionEl.textContent = item.q;
+            quizFeedbackEl.classList.add('hidden');
+            quizFeedbackEl.textContent = '';
+            quizOptionsEl.innerHTML = '';
+
+            item.options.forEach((optionText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'control-btn w-full text-left px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium text-slate-100 cursor-pointer';
+                btn.textContent = `${String.fromCharCode(65 + idx)}. ${optionText}`;
+                btn.addEventListener('click', () => {
+                    quizFeedbackEl.classList.remove('hidden');
+                    if (idx === item.correct) {
+                        btn.classList.remove('bg-slate-800', 'border-slate-700');
+                        btn.classList.add('bg-emerald-900/70', 'border-emerald-500');
+                        quizFeedbackEl.className = 'mt-4 text-xs sm:text-sm font-medium p-3 rounded-xl bg-emerald-950/80 border border-emerald-500/50 text-emerald-200';
+                        quizFeedbackEl.textContent = '✅ ' + item.explanation;
+                        playSoundCue('SPARKLE');
+                    } else {
+                        btn.classList.remove('bg-slate-800', 'border-slate-700');
+                        btn.classList.add('bg-rose-900/60', 'border-rose-500');
+                        quizFeedbackEl.className = 'mt-4 text-xs sm:text-sm font-medium p-3 rounded-xl bg-rose-950/80 border border-rose-500/50 text-rose-200';
+                        quizFeedbackEl.textContent = '🤔 Not quite! Look closely at the upward and downward arrows on the pen and try again.';
+                    }
+                });
+                quizOptionsEl.appendChild(btn);
+            });
+
+            quizModal.classList.remove('hidden');
+        }
+
+        quizPopBtn.addEventListener('click', openQuizModal);
+        closeQuizBtn.addEventListener('click', () => {
+            quizModal.classList.add('hidden');
+        });
+
+        // Close any open modal when tapping backdrop
+        [shareModal, creditsModal, quizModal].forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.add('hidden');
+                }
+            });
+        });
+
+        // Start the animation loop safely on window load
+        window.onload = function () {
+            resizeCanvas();
+            lastFrameTime = performance.now();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
