@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>S.A.V's Language for Workplace</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js for Interactive Sound Effects (no external URLs) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti for Celebrations -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for Smart Board & Desktop */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Smooth animations */
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pulse-glow {
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.5);
+        }
+        /* Smart board friendly touch feedback */
+        button:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
+            <!-- Brand Title -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="app.showDashboard()">
+                <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-brand-600 to-purple-600 text-white flex items-center justify-center shadow-lg text-lg sm:text-xl font-bold shrink-0">
+                    <i class="fa-solid fa-briefcase"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl lg:text-2xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-brand-700 to-purple-700 leading-tight">
+                        S.A.V's Language for Workplace
+                    </h1>
+                    <p class="text-[10px] sm:text-xs font-medium text-slate-500 hidden sm:block">Interactive Communication Studio &bull; Smart Board & Mobile Ready</p>
+                </div>
+            </div>
+
+            <!-- Controls & Gamification Stats -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <!-- XP Badge -->
+                <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-700 px-3 py-1.5 rounded-full font-bold text-xs sm:text-sm shadow-sm">
+                    <i class="fa-solid fa-star text-amber-500"></i>
+                    <span id="xp-display">0 XP</span>
+                </div>
+
+                <!-- Sound Toggle -->
+                <button onclick="app.toggleSound()" id="sound-btn" title="Toggle Sound Effects" class="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-volume-high text-sm sm:text-base"></i>
+                </button>
+
+                <!-- Share Button -->
+                <button onclick="app.shareApp()" title="Share this App" class="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-share-nodes text-sm sm:text-base"></i>
+                </button>
+
+                <!-- AI Instructor Quick Toggle -->
+                <button onclick="app.toggleAIModal()" class="flex items-center gap-2 bg-gradient-to-r from-brand-600 to-purple-600 hover:from-brand-700 hover:to-purple-700 text-white px-3 sm:px-5 py-2 sm:py-2.5 rounded-full font-semibold text-xs sm:text-sm shadow-md pulse-glow transition-all">
+                    <i class="fa-solid fa-robot text-sm sm:text-base"></i>
+                    <span class="hidden md:inline">AI Instructor</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- Dashboard View -->
+        <section id="dashboard-view" class="fade-in space-y-6 sm:space-y-8">
+            <!-- Hero Banner -->
+            <div class="bg-gradient-to-r from-brand-900 via-brand-700 to-purple-800 rounded-3xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden">
+                <div class="absolute right-0 top-0 opacity-10 text-[180px] -mt-10 -mr-10 pointer-events-none">
+                    <i class="fa-solid fa-comments"></i>
+                </div>
+                <div class="relative z-10 max-w-3xl">
+                    <span class="inline-block bg-white/20 backdrop-blur-sm text-white text-xs sm:text-sm font-semibold px-3 py-1 rounded-full mb-4">
+                        <i class="fa-solid fa-sparkles mr-1"></i> Gamified Learning Module
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold mb-3 leading-tight">
+                        Master Workplace Communication with Confidence
+                    </h2>
+                    <p class="text-brand-100 text-sm sm:text-lg mb-6 leading-relaxed">
+                        Explore interactive templates, practice writing real-world professional documents, take quick challenges, and get instant feedback from your personal <strong>AI Instructor</strong>.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button onclick="app.openModule('letters')" class="bg-white text-brand-700 hover:bg-brand-50 font-bold px-6 py-3 rounded-xl shadow-md transition-all text-sm sm:text-base flex items-center gap-2">
+                            <i class="fa-solid fa-play"></i> Start Learning
+                        </button>
+                        <button onclick="app.toggleAIModal()" class="bg-brand-600/50 hover:bg-brand-600/70 border border-white/30 text-white font-semibold px-6 py-3 rounded-xl transition-all text-sm sm:text-base flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Ask AI Instructor
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress Overview -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4 w-full sm:w-auto">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base sm:text-lg">Your Learning Progress</h3>
+                        <p class="text-xs sm:text-sm text-slate-500" id="progress-text">0 of 7 modules completed</p>
+                    </div>
+                </div>
+                <div class="w-full sm:w-64 bg-slate-100 h-4 rounded-full overflow-hidden p-0.5">
+                    <div id="progress-bar" class="bg-gradient-to-r from-emerald-400 to-teal-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Modules Grid -->
+            <div>
+                <h3 class="text-lg sm:text-2xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group text-brand-600"></i> Core Modules
+                </h3>
+                <div id="modules-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                    <!-- Populated via JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Active Module View -->
+        <section id="module-view" class="hidden fade-in space-y-6">
+            <!-- Breadcrumb & Back -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <button onclick="app.showDashboard()" class="flex items-center gap-2 text-slate-600 hover:text-brand-600 font-semibold bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-sm transition-colors text-sm sm:text-base">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Modules
+                </button>
+                <div id="module-status-badge" class="px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-slate-100 text-slate-600">
+                    In Progress
+                </div>
+            </div>
+
+            <!-- Module Header Card -->
+            <div id="module-header" class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Module Tabs (Smart Board Friendly) -->
+            <div class="flex overflow-x-auto gap-2 pb-1">
+                <button onclick="app.switchTab('learn')" id="tab-learn" class="tab-btn px-5 py-3 rounded-xl font-bold text-sm sm:text-base whitespace-nowrap bg-brand-600 text-white shadow-md transition-all">
+                    <i class="fa-solid fa-book-open mr-2"></i> Learn & Rules
+                </button>
+                <button onclick="app.switchTab('examples')" id="tab-examples" class="tab-btn px-5 py-3 rounded-xl font-bold text-sm sm:text-base whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all">
+                    <i class="fa-solid fa-file-lines mr-2"></i> Live Templates
+                </button>
+                <button onclick="app.switchTab('practice')" id="tab-practice" class="tab-btn px-5 py-3 rounded-xl font-bold text-sm sm:text-base whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all">
+                    <i class="fa-solid fa-pen-to-square mr-2"></i> AI Practice Studio
+                </button>
+                <button onclick="app.switchTab('quiz')" id="tab-quiz" class="tab-btn px-5 py-3 rounded-xl font-bold text-sm sm:text-base whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all">
+                    <i class="fa-solid fa-circle-question mr-2"></i> Quick Quiz
+                </button>
+            </div>
+
+            <!-- Tab Content Area -->
+            <div id="tab-content" class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm min-h-[350px]">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer with Acknowledgments & Copyright -->
+    <footer class="bg-white border-t border-slate-200 mt-auto py-8 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+            <div>
+                <h4 class="font-bold text-slate-800 text-base sm:text-lg">S.A.V's Language for Workplace</h4>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                    Copyright &copy; 2026 <strong>Sebastian A.V.</strong> All rights reserved.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button onclick="app.showAcknowledgments()" class="text-xs sm:text-sm font-semibold text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 px-4 py-2 rounded-xl transition-colors">
+                    <i class="fa-solid fa-circle-info mr-1"></i> AI & Source Acknowledgments
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Floating AI Instructor Modal -->
+    <div id="ai-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white rounded-3xl w-full max-w-2xl h-[85vh] sm:h-[600px] flex flex-col shadow-2xl overflow-hidden border border-slate-200 fade-in">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-brand-600 to-purple-600 text-white px-6 py-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base sm:text-lg leading-tight">AI Workplace Instructor</h3>
+                        <p class="text-xs text-brand-100">Powered by Gemini AI &bull; Ask anything or paste a draft</p>
+                    </div>
+                </div>
+                <button onclick="app.toggleAIModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Chat History -->
+            <div id="ai-chat-history" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-slate-50">
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center shrink-0 text-sm">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl rounded-tl-none border border-slate-200 shadow-sm text-sm sm:text-base text-slate-700 max-w-[85%]">
+                        Hello! I am your <strong>S.A.V's AI Instructor</strong>. Ask me how to format a leave letter, write a polite memo, structure a report, or paste your draft here for instant feedback!
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-4 bg-white border-t border-slate-200 shrink-0">
+                <form onsubmit="app.sendAIMessage(event)" class="flex gap-2">
+                    <input type="text" id="ai-input" placeholder="Ask a question or paste a sentence..." class="flex-1 px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm sm:text-base" required>
+                    <button type="submit" id="ai-send-btn" class="bg-brand-600 hover:bg-brand-700 text-white px-5 py-3 rounded-xl font-bold transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span class="hidden sm:inline">Send</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Acknowledgments Modal -->
+    <div id="ack-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-lg p-6 sm:p-8 shadow-2xl border border-slate-200 fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-award text-brand-600"></i> Acknowledgments & Credits
+                </h3>
+                <button onclick="app.closeAcknowledgments()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="space-y-4 text-sm text-slate-600 leading-relaxed">
+                <p>
+                    <strong>Copyright:</strong> &copy; 2026 <strong>Sebastian A.V.</strong> All educational concepts, curriculum design, and module ownership belong to Sebastian A.V.
+                </p>
+                <p>
+                    <strong>AI Acknowledgment:</strong> The interactive AI Instructor and real-time draft feedback engine are powered by <strong>Google Gemini AI</strong> (`gemini-3-flash-preview`).
+                </p>
+                <p>
+                    <strong>Open-Source & Web Technologies:</strong>
+                    <ul class="list-disc pl-5 mt-1 space-y-1">
+                        <li>Styling powered by <strong>Tailwind CSS</strong></li>
+                        <li>Icons by <strong>Font Awesome</strong></li>
+                        <li>Interactive Sound Synthesis by <strong>Tone.js</strong></li>
+                        <li>Celebration Effects by <strong>Canvas Confetti</strong></li>
+                        <li>Typography: <strong>Inter</strong> via Google Fonts</li>
+                    </ul>
+                </p>
+            </div>
+            <button onclick="app.closeAcknowledgments()" class="mt-6 w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl transition-colors">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <!-- Custom Toast / Message Box (Never use alert()) -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 hidden bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl font-semibold text-sm flex items-center gap-3 fade-in">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+        <span id="toast-msg">Notification</span>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // Curriculum Data for all 7 Workplace Communication Modules
+        const MODULES = [
+            {
+                id: 'letters',
+                title: 'Workplace Letters',
+                subtitle: 'Leave applications, transfer requests, promotions & business letters.',
+                icon: 'fa-envelope-open-text',
+                color: 'from-blue-500 to-indigo-600',
+                badgeBg: 'bg-blue-50 text-blue-700',
+                rules: [
+                    'Always include Sender’s Address, Date, Receiver’s Address, and a clear Subject Line.',
+                    'Use a formal salutation (e.g., "Dear Sir/Madam" or "Dear Mr. Sharma").',
+                    'Keep paragraphs short: Paragraph 1 (Purpose), Paragraph 2 (Details), Paragraph 3 (Action/Closing).',
+                    'End formally with "Sincerely" or "Yours faithfully" followed by your name and designation.'
+                ],
+                examples: [
+                    {
+                        label: 'Leave Application',
+                        content: `To,\nThe HR Manager,\nHorizon Tech Solutions,\nKochi.\n\nDate: December 30, 2026\n\nSubject: Application for two days of casual leave.\n\nDear Madam,\n\nI am writing to request casual leave for two days, on January 4th and 5th, 2027, due to an urgent family commitment. I have completed all my pending tasks and briefed my colleague, Arjun, to handle any urgent queries in my absence.\n\nI kindly request you to grant me leave for the mentioned dates.\n\nYours sincerely,\nMeera Nair\nJunior Executive`
+                    },
+                    {
+                        label: 'Application for Promotion',
+                        content: `To,\nThe Senior Director,\nGlobal Innovations Ltd.\n\nSubject: Application for the position of Senior Project Lead.\n\nDear Sir,\n\nI am writing to express my keen interest in the Senior Project Lead position recently announced internally. Over the past three years, I have successfully led four major client deliveries, increasing team efficiency by 20%.\n\nI am eager to take on greater responsibilities and continue contributing to our company's growth. I would welcome the opportunity to discuss my application in person.\n\nSincerely,\nRohan Menon\nProject Coordinator`
+                    }
+                ],
+                practicePrompt: 'Write a short formal letter requesting a transfer to your hometown branch due to family reasons.',
+                quiz: [
+                    {
+                        q: 'Which of the following is the most appropriate subject line for a leave letter?',
+                        options: ['Hi, I need leave', 'Application for two days of medical leave', 'Not coming tomorrow', 'Leave please'],
+                        answer: 1
+                    },
+                    {
+                        q: 'How should you close a formal business letter when you know the recipient’s name?',
+                        options: ['Love always,', 'See you soon,', 'Sincerely,', 'Bestie,'],
+                        answer: 2
+                    }
+                ]
+            },
+            {
+                id: 'notices',
+                title: 'Official Notices',
+                subtitle: 'Public announcements, event alerts, and important workplace updates.',
+                icon: 'fa-bullhorn',
+                color: 'from-amber-500 to-orange-600',
+                badgeBg: 'bg-amber-50 text-amber-700',
+                rules: [
+                    'Always write the word "NOTICE" in bold capital letters at the top.',
+                    'Include the Name of the Organization and the Date of issue.',
+                    'Give a crisp, eye-catching Heading.',
+                    'State the 5 Ws clearly: What, When, Where, Who is affected, and Whom to contact.'
+                ],
+                examples: [
+                    {
+                        label: 'Office Maintenance Notice',
+                        content: `APEX CORPORATE SOLUTIONS, KOCHI\n\nNOTICE\n\nDate: December 30, 2026\n\nScheduled Power & Server Maintenance\n\nAll employees are hereby informed that scheduled electrical and server maintenance will take place this Saturday, January 2, 2027, from 9:00 AM to 3:00 PM.\n\nAll systems will remain offline during this window. Please save your work and shut down desktops before leaving on Friday evening.\n\nFor queries, contact the IT Helpdesk (Ext: 104).\n\n(Sd/-)\nFacilities Manager`
+                    }
+                ],
+                practicePrompt: 'Draft a short notice informing employees about the upcoming Annual Day celebration next Friday.',
+                quiz: [
+                    {
+                        q: 'What should be written in bold capitals at the center top of a notice?',
+                        options: ['ATTENTION PLEASE', 'NOTICE', 'URGENT EMAIL', 'READ ME'],
+                        answer: 1
+                    }
+                ]
+            },
+            {
+                id: 'memos',
+                title: 'Internal Memos',
+                subtitle: 'Brief internal messages for policy updates, reminders, and action items.',
+                icon: 'fa-note-sticky',
+                color: 'from-emerald-500 to-teal-600',
+                badgeBg: 'bg-emerald-50 text-emerald-700',
+                rules: [
+                    'Memos use a strict header block: TO, FROM, DATE, SUBJECT.',
+                    'No salutations ("Dear...") or complimentary closes ("Yours faithfully") are needed.',
+                    'Get straight to the point in the very first sentence.',
+                    'Use bullet points to make action items easy to scan quickly.'
+                ],
+                examples: [
+                    {
+                        label: 'Updated Attendance Policy Memo',
+                        content: `MEMORANDUM\n\nTO: All Department Heads & Staff\nFROM: Human Resources Department\nDATE: December 30, 2026\nSUBJECT: Updated Biometric Attendance Procedure\n\nEffective January 1, 2027, all employees must punch in using the new biometric scanners installed at the Main Lobby.\n\nKey Points:\n• Old ID swipe cards will be deactivated on December 31.\n• Grace period remains 15 minutes from shift start time.\n• Please register your fingerprints at the HR desk before Friday.\n\nThank you for your cooperation.`
+                    }
+                ],
+                practicePrompt: 'Write a quick internal memo reminding the team to submit their monthly expense reports by the 5th of every month.',
+                quiz: [
+                    {
+                        q: 'Which of these is NOT typically included in an internal memo?',
+                        options: ['TO and FROM header', 'Subject line', 'Dear Sir/Madam salutation', 'Clear action points'],
+                        answer: 2
+                    }
+                ]
+            },
+            {
+                id: 'orders',
+                title: 'Office Orders',
+                subtitle: 'Official directives, task assignments, and authoritative instructions.',
+                icon: 'fa-gavel',
+                color: 'from-rose-500 to-red-600',
+                badgeBg: 'bg-rose-50 text-rose-700',
+                rules: [
+                    'Include an official Order Reference Number (e.g., ORD/2026/104) and Date.',
+                    'Tone must be objective, polite, and authoritative.',
+                    'Specify exact names, designations, effective dates, and responsibilities.',
+                    'Indicate who receives a copy ("Copy to:") at the bottom.'
+                ],
+                examples: [
+                    {
+                        label: 'Work Allocation Order',
+                        content: `KERALA LOGISTICS PVT. LTD.\nRef: KL/ORD/2026/88\nDate: December 30, 2026\n\nOFFICE ORDER\n\nSub: Re-allocation of Client Accounts\n\nWith immediate effect, Mr. Sanjay Varma (Account Executive) is hereby directed to take over the handling of the "Southern Exports" account from Ms. Anjali K., who is proceeding on maternity leave.\n\nThe handover process must be completed by January 2, 2027, and a compliance report submitted to the undersigned.\n\n(Sd/-)\nGeneral Manager (Operations)\n\nCopy to:\n1. Mr. Sanjay Varma\n2. Ms. Anjali K.\n3. HR File`
+                    }
+                ],
+                practicePrompt: 'Draft an office order appointing a 3-member committee to organize the annual sports meet.',
+                quiz: [
+                    {
+                        q: 'What makes an Office Order different from a casual email?',
+                        options: ['It uses emojis', 'It includes an official reference number and authoritative directive', 'It is written in poetry', 'It has no date'],
+                        answer: 1
+                    }
+                ]
+            },
+            {
+                id: 'agendas',
+                title: 'Meeting Agendas',
+                subtitle: 'Structured roadmaps that keep business meetings focused and productive.',
+                icon: 'fa-list-check',
+                color: 'from-purple-500 to-violet-600',
+                badgeBg: 'bg-purple-50 text-purple-700',
+                rules: [
+                    'Share the agenda at least 24 hours before the meeting.',
+                    'Clearly state Date, Time, Venue (or Video Link), and Attendees.',
+                    'Number each topic logically and assign a realistic time limit.',
+                    'Always end with "Any Other Business (AOB)" and "Next Meeting Date".'
+                ],
+                examples: [
+                    {
+                        label: 'Quarterly Review Meeting Agenda',
+                        content: `MEETING AGENDA: Q4 Performance Review\nDate: January 5, 2027 | Time: 10:00 AM - 11:30 AM\nVenue: Conference Room B\n\n1. Welcome & Call to Order (5 mins) - Chairperson\n2. Approval of Previous Meeting Minutes (5 mins)\n3. Q4 Sales & Revenue Highlights (25 mins) - Sales Head\n4. Challenges & Operational Bottlenecks (20 mins) - Team Leads\n5. Q1 2027 Targets & Budget Allocation (25 mins) - Director\n6. Any Other Business (AOB) (5 mins)\n7. Closing Remarks & Adjournment (5 mins)`
+                    }
+                ],
+                practicePrompt: 'Create a 5-point agenda for a 45-minute team meeting planning a new product launch.',
+                quiz: [
+                    {
+                        q: 'What does "AOB" stand for in a meeting agenda?',
+                        options: ['Always On Break', 'Any Other Business', 'Action On Board', 'All Offices Busy'],
+                        answer: 1
+                    }
+                ]
+            },
+            {
+                id: 'reports',
+                title: 'Business Reports',
+                subtitle: 'Factual summaries, analytical findings, and actionable recommendations.',
+                icon: 'fa-chart-column',
+                color: 'from-cyan-500 to-sky-600',
+                badgeBg: 'bg-cyan-50 text-cyan-700',
+                rules: [
+                    'Use an objective, third-person tone (avoid "I think" or "I feel").',
+                    'Structure clearly: Title, Executive Summary, Findings, Conclusion, Recommendations.',
+                    'Support claims with numbers, dates, and verified facts.',
+                    'Keep sentences concise and free of emotional language.'
+                ],
+                examples: [
+                    {
+                        label: 'Short Event Summary Report',
+                        content: `REPORT: Campus Placement Drive 2026\nPrepared by: Placement Cell | Date: Dec 30, 2026\n\n1. Introduction:\nThe annual campus placement drive was conducted on December 20, 2026, with 12 participating companies.\n\n2. Key Findings:\n• Total students registered: 150\n• Total offers extended: 112 (74.6% placement rate)\n• Top hiring sector: Information Technology (60% of offers)\n\n3. Recommendations:\nIt is recommended to introduce soft-skills and mock interview workshops two months prior to the next drive to further boost placement rates.`
+                    }
+                ],
+                practicePrompt: 'Write a brief 3-section report summarizing a workshop on "Cybersecurity Awareness" held for 50 students.',
+                quiz: [
+                    {
+                        q: 'Which tone is best suited for a formal workplace report?',
+                        options: ['Emotional and dramatic', 'Objective, factual, and concise', 'Sarcastic and humorous', 'Overly casual with slang'],
+                        answer: 1
+                    }
+                ]
+            },
+            {
+                id: 'social',
+                title: 'Social Media Management',
+                subtitle: 'Professional brand voice, LinkedIn posts, captions, and crisis replies.',
+                icon: 'fa-share-nodes',
+                color: 'from-pink-500 to-fuchsia-600',
+                badgeBg: 'bg-pink-50 text-pink-700',
+                rules: [
+                    'Adapt your tone to the platform (LinkedIn = Professional; Instagram = Visual & Engaging).',
+                    'Hook the reader in the very first line before the "See more" cutoff.',
+                    'Always end with a clear Call-To-Action (CTA) like "Comment below" or "Visit our link".',
+                    'In customer complaints, respond politely, apologize for the inconvenience, and move details to Direct Messages (DM).'
+                ],
+                examples: [
+                    {
+                        label: 'LinkedIn Company Milestone Post',
+                        content: `🚀 Big news from our team! We just crossed 10,000 active learners on our platform!\n\nWhen we started this journey two years ago, our goal was simple: make workplace communication practical, modern, and accessible to every student.\n\nThank you to our amazing educators, partners, and learners for believing in this vision. Here’s to the next milestone! 🎉\n\nWhat is ONE workplace skill you wish you learned earlier? Share in the comments below! 👇\n\n#WorkplaceSkills #CareerGrowth #Education #Communication`
+                    }
+                ],
+                practicePrompt: 'Write a polite social media reply to a customer who complained publicly that their order arrived 2 days late.',
+                quiz: [
+                    {
+                        q: 'What is the best way to handle an angry customer comment on a public post?',
+                        options: ['Delete the comment immediately', 'Argue back publicly', 'Apologize politely and ask them to DM their order details', 'Ignore it forever'],
+                        answer: 2
+                    }
+                ]
+            }
+        ];
+
+        // Main Application Controller
+        const app = {
+            xp: 0,
+            completedModules: new Set(),
+            currentModule: null,
+            currentTab: 'learn',
+            soundEnabled: true,
+            synth: null,
+
+            init() {
+                // Initialize Tone.js synthesizer for playful feedback
+                try {
+                    this.synth = new Tone.Synth().toDestination();
+                } catch (e) {
+                    console.log('Audio init deferred until user gesture');
+                }
+                this.loadProgress();
+                this.renderDashboard();
+                this.updateStatsUI();
+            },
+
+            playSound(type) {
+                if (!this.soundEnabled) return;
+                try {
+                    if (Tone.context.state !== 'running') Tone.context.resume();
+                    if (!this.synth) this.synth = new Tone.Synth().toDestination();
+                    if (type === 'click') this.synth.triggerAttackRelease('C5', '0.05');
+                    if (type === 'success') {
+                        this.synth.triggerAttackRelease('E5', '0.1');
+                        setTimeout(() => this.synth.triggerAttackRelease('G5', '0.15'), 100);
+                        setTimeout(() => this.synth.triggerAttackRelease('C6', '0.25'), 220);
+                    }
+                    if (type === 'error') this.synth.triggerAttackRelease('A3', '0.2');
+                } catch (e) {}
+            },
+
+            toggleSound() {
+                this.soundEnabled = !this.soundEnabled;
+                const btn = document.getElementById('sound-btn');
+                btn.innerHTML = this.soundEnabled
+                    ? '<i class="fa-solid fa-volume-high text-sm sm:text-base"></i>'
+                    : '<i class="fa-solid fa-volume-xmark text-sm sm:text-base text-rose-500"></i>';
+                this.showToast(this.soundEnabled ? 'Sound effects ON' : 'Sound effects OFF');
+            },
+
+            shareApp() {
+                this.playSound('click');
+                const shareData = {
+                    title: "S.A.V's Language for Workplace",
+                    text: "Learn workplace communication skills with this interactive AI-powered module by Sebastian A.V.!",
+                    url: window.location.href
+                };
+
+                if (navigator.share) {
+                    navigator.share(shareData).catch(() => {
+                        this.copyText(window.location.href);
+                        this.showToast('Link copied to clipboard!');
+                    });
+                } else {
+                    this.copyText(window.location.href);
+                    this.showToast('Link copied to clipboard!');
+                }
+            },
+
+            addXP(amount, reason = '') {
+                this.xp += amount;
+                this.saveProgress();
+                this.updateStatsUI();
+                this.playSound('success');
+                if (reason) this.showToast(`+${amount} XP: ${reason}`);
+            },
+
+            triggerConfetti() {
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+                }
+            },
+
+            saveProgress() {
+                localStorage.setItem('sav_workplace_xp', this.xp);
+                localStorage.setItem('sav_workplace_done', JSON.stringify([...this.completedModules]));
+            },
+
+            loadProgress() {
+                const savedXP = localStorage.getItem('sav_workplace_xp');
+                const savedDone = localStorage.getItem('sav_workplace_done');
+                if (savedXP) this.xp = parseInt(savedXP, 10) || 0;
+                if (savedDone) {
+                    try { this.completedModules = new Set(JSON.parse(savedDone)); } catch (e) {}
+                }
+            },
+
+            updateStatsUI() {
+                document.getElementById('xp-display').textContent = `${this.xp} XP`;
+                const count = this.completedModules.size;
+                const total = MODULES.length;
+                document.getElementById('progress-text').textContent = `${count} of ${total} modules completed`;
+                document.getElementById('progress-bar').style.width = `${Math.round((count / total) * 100)}%`;
+            },
+
+            showToast(msg) {
+                const toast = document.getElementById('toast');
+                document.getElementById('toast-msg').textContent = msg;
+                toast.classList.remove('hidden');
+                clearTimeout(this.toastTimer);
+                this.toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+            },
+
+            showDashboard() {
+                this.playSound('click');
+                document.getElementById('dashboard-view').classList.remove('hidden');
+                document.getElementById('module-view').classList.add('hidden');
+                this.renderDashboard();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+
+            renderDashboard() {
+                const grid = document.getElementById('modules-grid');
+                grid.innerHTML = MODULES.map(m => {
+                    const isDone = this.completedModules.has(m.id);
+                    return `
+                    <div onclick="app.openModule('${m.id}')" class="group bg-white rounded-3xl p-6 border border-slate-200 hover:border-brand-300 shadow-sm hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between relative overflow-hidden">
+                        <div>
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${m.color} text-white flex items-center justify-center text-2xl shadow-md group-hover:scale-110 transition-transform">
+                                    <i class="fa-solid ${m.icon}"></i>
+                                </div>
+                                ${isDone ? '<span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full"><i class="fa-solid fa-check mr-1"></i> Done</span>' : '<span class="bg-slate-100 text-slate-500 text-xs font-semibold px-3 py-1 rounded-full">Start</span>'}
+                            </div>
+                            <h4 class="text-xl font-bold text-slate-800 group-hover:text-brand-600 transition-colors mb-2">${m.title}</h4>
+                            <p class="text-sm text-slate-500 leading-relaxed mb-4">${m.subtitle}</p>
+                        </div>
+                        <div class="flex items-center text-brand-600 font-bold text-sm gap-2">
+                            Open Module <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>`;
+                }).join('');
+            },
+
+            openModule(id) {
+                this.playSound('click');
+                this.currentModule = MODULES.find(m => m.id === id);
+                if (!this.currentModule) return;
+
+                document.getElementById('dashboard-view').classList.add('hidden');
+                document.getElementById('module-view').classList.remove('hidden');
+
+                const isDone = this.completedModules.has(id);
+                const statusBadge = document.getElementById('module-status-badge');
+                statusBadge.className = isDone
+                    ? 'px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-700'
+                    : 'px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-amber-100 text-amber-700';
+                statusBadge.innerHTML = isDone ? '<i class="fa-solid fa-check-circle mr-1"></i> Completed' : '<i class="fa-solid fa-spinner mr-1"></i> Learning';
+
+                document.getElementById('module-header').innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-5">
+                        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br ${this.currentModule.color} text-white flex items-center justify-center text-3xl sm:text-4xl shadow-lg shrink-0">
+                            <i class="fa-solid ${this.currentModule.icon}"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800">${this.currentModule.title}</h2>
+                            <p class="text-slate-500 text-sm sm:text-base mt-1">${this.currentModule.subtitle}</p>
+                        </div>
+                    </div>
+                `;
+
+                this.switchTab('learn');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+
+            switchTab(tab) {
+                this.playSound('click');
+                this.currentTab = tab;
+
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.className = 'tab-btn px-5 py-3 rounded-xl font-bold text-sm sm:text-base whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all';
+                });
+                const activeBtn = document.getElementById(`tab-${tab}`);
+                activeBtn.className = 'tab-btn px-5 py-3 rounded-xl font-bold text-sm sm:text-base whitespace-nowrap bg-brand-600 text-white shadow-md transition-all';
+
+                const container = document.getElementById('tab-content');
+                const m = this.currentModule;
+
+                if (tab === 'learn') {
+                    container.innerHTML = `
+                        <h3 class="text-xl font-bold text-slate-800 mb-4">Golden Rules for ${m.title}</h3>
+                        <ul class="space-y-4">
+                            ${m.rules.map((r, i) => `
+                                <li class="flex items-start gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                                    <span class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-extrabold flex items-center justify-center shrink-0 text-sm">${i + 1}</span>
+                                    <span class="text-slate-700 text-sm sm:text-base leading-relaxed pt-1">${r}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                        <div class="mt-8 flex justify-end">
+                            <button onclick="app.switchTab('examples')" class="bg-brand-600 hover:bg-brand-700 text-white font-bold px-6 py-3 rounded-xl shadow-md transition-colors">
+                                View Live Templates <i class="fa-solid fa-arrow-right ml-2"></i>
+                            </button>
+                        </div>
+                    `;
+                } else if (tab === 'examples') {
+                    container.innerHTML = `
+                        <div class="space-y-6">
+                            ${m.examples.map(ex => `
+                                <div class="bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden">
+                                    <div class="bg-slate-200/70 px-5 py-3 flex items-center justify-between">
+                                        <span class="font-bold text-slate-800 text-sm sm:text-base"><i class="fa-regular fa-file-lines mr-2"></i>${ex.label}</span>
+                                        <button onclick="app.copyText(\`${ex.content.replace(/`/g, '\\`')}\`)" class="text-xs font-bold bg-white hover:bg-brand-50 text-brand-600 px-3 py-1.5 rounded-lg border border-slate-300 transition-colors">
+                                            <i class="fa-regular fa-copy mr-1"></i> Copy Template
+                                        </button>
+                                    </div>
+                                    <pre class="p-5 text-sm sm:text-base text-slate-700 font-sans whitespace-pre-wrap leading-relaxed">${ex.content}</pre>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                } else if (tab === 'practice') {
+                    container.innerHTML = `
+                        <div class="space-y-4">
+                            <div class="bg-brand-50 border border-brand-200 rounded-2xl p-4 sm:p-5">
+                                <span class="text-xs font-bold text-brand-700 uppercase tracking-wider">Practice Prompt</span>
+                                <p class="text-slate-800 font-semibold text-sm sm:text-base mt-1">${m.practicePrompt}</p>
+                            </div>
+                            <textarea id="practice-input" rows="7" placeholder="Type your draft here..." class="w-full p-4 rounded-2xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm sm:text-base"></textarea>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button onclick="app.reviewDraft()" id="review-btn" class="bg-gradient-to-r from-brand-600 to-purple-600 hover:from-brand-700 hover:to-purple-700 text-white font-bold px-6 py-3 rounded-xl shadow-md transition-all flex items-center gap-2">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Get AI Instructor Feedback
+                                </button>
+                            </div>
+                            <div id="practice-feedback" class="hidden mt-4 p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-slate-800 text-sm sm:text-base leading-relaxed"></div>
+                        </div>
+                    `;
+                } else if (tab === 'quiz') {
+                    container.innerHTML = `
+                        <div class="space-y-6">
+                            ${m.quiz.map((qObj, qIdx) => `
+                                <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                                    <p class="font-bold text-slate-800 text-base sm:text-lg mb-4">${qIdx + 1}. ${qObj.q}</p>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        ${qObj.options.map((opt, oIdx) => `
+                                            <button onclick="app.checkAnswer(${qIdx}, ${oIdx}, ${qObj.answer}, this)" class="text-left p-4 rounded-xl bg-white border-2 border-slate-200 hover:border-brand-400 font-medium text-sm sm:text-base text-slate-700 transition-all">
+                                                ${opt}
+                                            </button>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            `).join('')}
+                            <div class="pt-4 border-t border-slate-200 flex justify-end">
+                                <button onclick="app.completeModule('${m.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-xl shadow-md transition-all flex items-center gap-2">
+                                    <i class="fa-solid fa-check-double"></i> Mark Module Complete (+50 XP)
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+            },
+
+            checkAnswer(qIdx, selected, correct, btnEl) {
+                const parent = btnEl.parentElement;
+                parent.querySelectorAll('button').forEach(b => b.disabled = true);
+                if (selected === correct) {
+                    btnEl.className = 'text-left p-4 rounded-xl bg-emerald-100 border-2 border-emerald-500 font-bold text-sm sm:text-base text-emerald-800';
+                    this.addXP(15, 'Correct answer!');
+                } else {
+                    btnEl.className = 'text-left p-4 rounded-xl bg-rose-100 border-2 border-rose-500 font-bold text-sm sm:text-base text-rose-800';
+                    this.playSound('error');
+                    this.showToast('Not quite right — review the Golden Rules!');
+                }
+            },
+
+            completeModule(id) {
+                if (!this.completedModules.has(id)) {
+                    this.completedModules.add(id);
+                    this.addXP(50, 'Module completed!');
+                    this.triggerConfetti();
+                    this.openModule(id);
+                } else {
+                    this.showToast('Module already completed!');
+                }
+            },
+
+            copyText(text) {
+                const temp = document.createElement('textarea');
+                temp.value = text;
+                document.body.appendChild(temp);
+                temp.select();
+                document.execCommand('copy');
+                document.body.removeChild(temp);
+                this.playSound('click');
+                this.showToast('Template copied to clipboard!');
+            },
+
+            toggleAIModal() {
+                this.playSound('click');
+                document.getElementById('ai-modal').classList.toggle('hidden');
+            },
+
+            showAcknowledgments() {
+                this.playSound('click');
+                document.getElementById('ack-modal').classList.remove('hidden');
+            },
+
+            closeAcknowledgments() {
+                this.playSound('click');
+                document.getElementById('ack-modal').classList.add('hidden');
+            },
+
+            async callGeminiAPI(prompt, systemInstruction) {
+                const apiKey = ""; // Canvas provides key at runtime
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    systemInstruction: { parts: [{ text: systemInstruction }] }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                return result.candidates?.[0]?.content?.parts?.[0]?.text || "I'm ready to help! Please try rephrasing your question.";
+            },
+
+            async reviewDraft() {
+                const input = document.getElementById('practice-input').value.trim();
+                const feedbackDiv = document.getElementById('practice-feedback');
+                const btn = document.getElementById('review-btn');
+
+                if (!input) {
+                    this.showToast('Please write a short draft first!');
+                    return;
+                }
+
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Reviewing...';
+                feedbackDiv.classList.remove('hidden');
+                feedbackDiv.innerHTML = '<i class="fa-solid fa-robot mr-2"></i> AI Instructor is reading your draft...';
+
+                try {
+                    const reply = await this.callGeminiAPI(
+                        `Student Draft for ${this.currentModule.title}:\n"${input}"\n\nPrompt: ${this.currentModule.practicePrompt}`,
+                        "You are S.A.V's encouraging Workplace Communication AI Instructor. Review the student's draft concisely. Highlight 1 strength, suggest 2 concrete improvements in tone/format, and give an encouraging closing line."
+                    );
+                    feedbackDiv.innerHTML = `<div class="font-bold text-emerald-800 mb-2"><i class="fa-solid fa-robot mr-1"></i> AI Instructor Feedback:</div><div class="whitespace-pre-wrap">${reply}</div>`;
+                    this.addXP(20, 'Practiced writing!');
+                } catch (err) {
+                    feedbackDiv.innerHTML = 'Could not connect to AI Instructor right now. Great effort on your draft — double-check your tone, greeting, and formatting!';
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Get AI Instructor Feedback';
+                }
+            },
+
+            async sendAIMessage(e) {
+                e.preventDefault();
+                const inputEl = document.getElementById('ai-input');
+                const msg = inputEl.value.trim();
+                if (!msg) return;
+
+                const history = document.getElementById('ai-chat-history');
+                history.innerHTML += `
+                    <div class="flex items-start justify-end gap-3">
+                        <div class="bg-brand-600 text-white p-4 rounded-2xl rounded-tr-none shadow-sm text-sm sm:text-base max-w-[85%]">${msg}</div>
+                    </div>
+                `;
+                inputEl.value = '';
+                history.scrollTop = history.scrollHeight;
+
+                const loadingId = 'loading-' + Date.now();
+                history.innerHTML += `
+                    <div id="${loadingId}" class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center shrink-0 text-sm"><i class="fa-solid fa-robot"></i></div>
+                        <div class="bg-white p-4 rounded-2xl rounded-tl-none border border-slate-200 shadow-sm text-sm text-slate-500"><i class="fa-solid fa-ellipsis fa-fade"></i> Thinking...</div>
+                    </div>
+                `;
+                history.scrollTop = history.scrollHeight;
+
+                try {
+                    const reply = await this.callGeminiAPI(
+                        msg,
+                        "You are S.A.V's friendly and knowledgeable Workplace Communication AI Instructor created for students. Answer concisely and clearly with practical examples."
+                    );
+                    document.getElementById(loadingId).outerHTML = `
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center shrink-0 text-sm"><i class="fa-solid fa-robot"></i></div>
+                            <div class="bg-white p-4 rounded-2xl rounded-tl-none border border-slate-200 shadow-sm text-sm sm:text-base text-slate-700 whitespace-pre-wrap max-w-[85%]">${reply}</div>
+                        </div>
+                    `;
+                } catch (err) {
+                    document.getElementById(loadingId).outerHTML = `
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 text-sm"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                            <div class="bg-white p-4 rounded-2xl rounded-tl-none border border-slate-200 shadow-sm text-sm text-slate-700">Unable to reach the AI Instructor at the moment. Please try again shortly!</div>
+                        </div>
+                    `;
+                }
+                history.scrollTop = history.scrollHeight;
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
